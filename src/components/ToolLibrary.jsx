@@ -9,7 +9,7 @@ const ITEMS = [
   { title: 'PixSmith AI Image Toolbox', desc: 'Browser-local erase, cutout and upscaling', icon: '🧽', group: 'VFX Tools', href: 'https://woodti.github.io/pixsmith/', status: 'MIT app · WebGPU/WASM · model licenses vary' },
   { title: 'Inpaint Web', desc: 'Browser image inpainting and super-resolution', icon: '🪄', group: 'VFX Tools', href: 'https://inpaintweb.lxfater.com/', status: 'GPL-3.0 app · WebGPU/WASM · external demo' },
   { title: 'Virtual Light', desc: 'Depth-aware browser relighting', icon: '🔦', group: 'VFX Tools', href: 'https://biaobiao.space/lab/relight/', status: 'MIT app · DepthART Apache-2.0 · WebGPU' },
-  { title: 'Generative Fill', desc: 'Mask and fill image regions', icon: '✨', group: 'VFX Tools', route: 'fill', status: 'Local diffusion · experimental' },
+  { title: 'Generative Fill', desc: 'Mask and fill image regions', icon: '✨', group: 'VFX Tools', route: 'fill', status: 'MI-GAN local mask-guided inpainting · GPL-3 app' },
   { title: 'BG Remover', desc: 'Remove an image background', icon: '✂️', group: 'VFX Tools', route: 'bgremove', status: 'AI · local browser model' },
   { title: 'VFX Passes', desc: 'Preview alpha, lighting and effect passes', icon: '🎞️', group: 'VFX Tools', route: 'effects', status: 'Canvas effects available' },
   { title: 'Reframe', desc: 'Change aspect ratio with crop or fill', icon: '📐', group: 'VFX Tools', route: 'video', status: 'Ready · Video Studio' },

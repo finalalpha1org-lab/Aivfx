@@ -11,7 +11,7 @@ Reviewed 10 December 2026 for relevance to the web-only AIVFX goal. A repository
 | [Inpaint Web](https://github.com/lxfater/inpaint-web) · [demo](https://inpaintweb.lxfater.com/) | Still-image inpainting and super-resolution | App GPL-3.0; cited MI-GAN model is MIT. | Browser WebGPU/WASM. Image editor, not a temporal video-inpainting engine. Linking externally avoids importing GPL code; copying/adapting requires complying with GPL-3.0. |
 | [Virtual Light](https://github.com/biaobiao2233/virtual-light) · [demo](https://biaobiao.space/lab/relight/) | Depth-aware 2.5D relighting | Project MIT; its third-party notices identify DepthART model bundles as Apache-2.0. | Browser WebGPU, local image/camera inference. Estimates relative depth and approximates normals/shadows; not physical 3D reconstruction or HDR mastering. |
 
-These external links are available in **Tools → VFX Tools**. They are separate projects/sites; the current app does not embed or copy their implementations.
+The SAM Roto, PixSmith, Inpaint Web and Virtual Light links are available in **Tools → VFX Tools**. The first, second and fourth remain separate projects/sites. The MI-GAN browser inpainting adapter has now been adapted into AIVFX under GPL-3.0; the upstream model is still fetched at runtime and is not stored in this repository.
 
 ## Relevant but not safe to bundle blindly
 
