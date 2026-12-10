@@ -6,6 +6,7 @@ import { chromaKey, compositeOver } from '../lib/chroma.js'
 import { applyRelight, RELIGHT_PRESETS } from '../lib/relight.js'
 import { RATIOS, FILL_MODES, reframeDraw } from '../lib/reframe.js'
 import { pushPullFill, blurFill } from '../lib/fill.js'
+import { loadPersonSegmenter, cutoutVideoFrame } from '../lib/videoSegmentation.js'
 
 const box = 'bg-white/5 border border-white/10 rounded-2xl p-4'
 const btn = 'px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-40 font-bold text-sm transition'
@@ -27,6 +28,8 @@ export default function VideoStudio({ addToGallery, sharedImage }) {
   const [recording, setRecording] = useState(false)
   const [seconds, setSeconds] = useState(0)
   const [chroma, setChroma] = useState(false)
+  const [personCutout, setPersonCutout] = useState(false)
+  const [segmentStatus, setSegmentStatus] = useState('')
   const [keyColor, setKeyColor] = useState('#00ff00')
   const [tolerance, setTolerance] = useState(38)
   const [mode, setMode] = useState('crop')
@@ -45,6 +48,8 @@ export default function VideoStudio({ addToGallery, sharedImage }) {
   const maskRef = useRef(null)
   const paintingRef = useRef(false)
   const sourceRef = useRef(null)
+  const segmenterRef = useRef(null)
+  const processingRef = useRef(false)
 
   useEffect(() => { if (sharedImage) setFileUrl(sharedImage) }, [sharedImage])
   useEffect(() => { return () => { cancelAnimationFrame(rafRef.current); clearInterval(timerRef.current) } }, [])
@@ -64,20 +69,33 @@ export default function VideoStudio({ addToGallery, sharedImage }) {
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
   }
 
-  function drawFrame() {
+  async function drawFrame() {
     const c = canvasRef.current, src = sourceRef.current
-    if (!c || !src) return
+    if (!c || !src || processingRef.current) return
+    processingRef.current = true
     const w = src.videoWidth || src.naturalWidth || src.width || 640
     const h = src.videoHeight || src.naturalHeight || src.height || 360
     const r = RATIOS.find(x => x.id === ratio) || RATIOS[0]
     if (mode !== 'crop' || r.w / r.h !== w / h) reframeDraw(c, src, r.w, r.h, mode)
     else { if (c.width !== w || c.height !== h) { c.width = w; c.height = h }; c.getContext('2d').drawImage(src, 0, 0, w, h) }
+    if (personCutout && src instanceof HTMLVideoElement && !src.paused) {
+      try {
+        if (!segmenterRef.current) segmenterRef.current = await loadPersonSegmenter(setSegmentStatus)
+        await cutoutVideoFrame(segmenterRef.current, src, c)
+        if (segmentStatus !== 'Person segmentation active · local per frame') setSegmentStatus('Person segmentation active · local per frame')
+      } catch (e) {
+        setPersonCutout(false)
+        setSegmentStatus(`Could not load segmenter: ${e.message}`)
+        setErr(`Video person cutout unavailable: ${e.message}`)
+      }
+    }
     if (chroma) chromaKey(c, { keyColor: hexRgb(keyColor), tolerance, spill: 50, feather: 22 })
     if (relight !== 'none') { const p = RELIGHT_PRESETS.find(x => x.id === relight); if (p) applyRelight(c, p) }
     if (trackOn && track) drawTrackOverlay(c, track)
+    processingRef.current = false
     if (src instanceof HTMLVideoElement && !src.paused && !src.ended) rafRef.current = requestAnimationFrame(drawFrame)
   }
-  useEffect(() => { if (video) drawFrame() }, [video, chroma, keyColor, tolerance, ratio, mode, relight, trackOn, track])
+  useEffect(() => { if (video) drawFrame() }, [video, chroma, personCutout, keyColor, tolerance, ratio, mode, relight, trackOn, track])
 
   async function onUpload(f) {
     if (!f) return
@@ -193,7 +211,7 @@ export default function VideoStudio({ addToGallery, sharedImage }) {
         {imgOnly&&<p className="text-xs text-white/45 mt-2">Image loaded as a still frame. Record with duration control to export an animated treatment.</p>}
       </section>
       <aside className="space-y-3">
-        <div className={box}><h3 className="font-bold text-sm mb-2">🟩 Video background removal</h3><label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={chroma} onChange={e=>setChroma(e.target.checked)}/> Chroma key (green/blue screen)</label><div className="flex gap-2 mt-3"><input type="color" value={keyColor} onChange={e=>setKeyColor(e.target.value)} /><span className="text-xs self-center">Key color</span><input className="w-full accent-violet-500" type="range" min="5" max="90" value={tolerance} onChange={e=>setTolerance(+e.target.value)}/></div><p className="text-[11px] text-white/45 mt-2">AI auto segmentation needs large downloadable models and isn't provided as an always-free hosted service here. Manual brush masks below are local.</p></div>
+        <div className={box}><h3 className="font-bold text-sm mb-2">🟩 Video background removal</h3><label className="flex gap-2 items-center text-sm mb-2"><input type="checkbox" checked={personCutout} disabled={!video} onChange={e=>{setSegmentStatus('');setPersonCutout(e.target.checked);if(video){video.pause();video.currentTime=0;setTimeout(()=>{video.play();drawFrame()},0)}}}/> AI person cutout (local MediaPipe model)</label>{segmentStatus&&<p className="text-[11px] text-violet-200 mb-2">{segmentStatus}</p>}<p className="text-[11px] text-white/45 mb-2">Person-only segmentation, not arbitrary-object roto. First use downloads model; needs internet/GPU-capable browser.</p><label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={chroma} onChange={e=>setChroma(e.target.checked)}/> Chroma key (green/blue screen)</label><div className="flex gap-2 mt-3"><input type="color" value={keyColor} onChange={e=>setKeyColor(e.target.value)} /><span className="text-xs self-center">Key color</span><input className="w-full accent-violet-500" type="range" min="5" max="90" value={tolerance} onChange={e=>setTolerance(+e.target.value)}/></div><p className="text-[11px] text-white/45 mt-2">AI auto segmentation needs large downloadable models and isn't provided as an always-free hosted service here. Manual brush masks below are local.</p></div>
         <div className={box}><h3 className="font-bold text-sm mb-2">📐 Reframe</h3><select className={input+' mb-2'} value={ratio} onChange={e=>setRatio(e.target.value)}>{RATIOS.map(r=><option key={r.id} value={r.id}>{r.label}</option>)}</select><select className={input} value={mode} onChange={e=>setMode(e.target.value)}>{FILL_MODES.map(m=><option key={m.id} value={m.id}>{m.label}</option>)}</select></div>
         <div className={box}><h3 className="font-bold text-sm mb-2">💡 Relight passes</h3><select className={input} value={relight} onChange={e=>setRelight(e.target.value)}>{RELIGHT_PRESETS.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select><p className="text-[11px] text-white/45 mt-2">Color/exposure + directional light, glow and vignette passes applied per frame.</p></div>
         <div className={box}><h3 className="font-bold text-sm mb-2">🖌 Manual mask / remove object</h3><p className="text-[11px] text-white/45 mb-2">Paint a mask over the object, then apply local fill. Push-pull is texture diffusion, not semantic AI inpainting.</p><input className="w-full accent-violet-500" type="range" min="8" max="100" value={brushSize} onChange={e=>setBrushSize(+e.target.value)}/><select className={input+' mt-2'} value={fillMode} onChange={e=>setFillMode(e.target.value)}><option value="pushpull">Push-pull fill</option><option value="blur">Blur conceal</option></select><div className="flex gap-2 mt-2"><button className={btn} onClick={()=>setMasking(!masking)}>{masking?'🖌 Painting':'✏️ Mask'}</button><button className={btn} disabled={!masking} onClick={finishMask}>Apply</button><button className="px-3 py-2 rounded-xl bg-white/10 text-xs" onClick={()=>{maskRef.current=null;setMasking(false);drawFrame()}}>Reset</button></div></div>
