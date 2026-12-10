@@ -86,6 +86,22 @@ function float32ToWav(samples, sampleRate) {
   return new Blob([buffer], { type: 'audio/wav' })
 }
 
+// ── Alternative local model: Supertonic TTS ──────────────────
+let supertonicPromise
+export async function supertonicSpeak(text, voiceId = 'F1', onProgress) {
+  if (!supertonicPromise) {
+    supertonicPromise = (async () => {
+      const { pipeline, env } = await import('@huggingface/transformers')
+      env.allowLocalModels = false
+      return pipeline('text-to-speech', 'onnx-community/Supertonic-TTS-ONNX', { progress_callback: onProgress })
+    })().catch((e) => { supertonicPromise = null; throw e })
+  }
+  const synth = await supertonicPromise
+  const embedding = `https://huggingface.co/onnx-community/Supertonic-TTS-ONNX/resolve/main/voices/${voiceId}.bin`
+  const audio = await synth(text, { speaker_embeddings: embedding })
+  return audio.toBlob()
+}
+
 // ── Web Speech API ───────────────────────────────────────────
 
 export function getBrowserVoices() {

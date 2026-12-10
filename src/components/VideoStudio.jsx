@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { generateVideoHF } from '../lib/hfVideo.js'
-import { KOKORO_VOICES, kokoroSpeak } from '../lib/tts.js'
+import { generateVideoHF, VIDEO_SPACES } from '../lib/hfVideo.js'
+import { KOKORO_VOICES, kokoroSpeak, supertonicSpeak } from '../lib/tts.js'
 import { loadVideo, createRecorder, formatTime } from '../lib/video.js'
 import { chromaKey, compositeOver } from '../lib/chroma.js'
 import { applyRelight, RELIGHT_PRESETS } from '../lib/relight.js'
@@ -8,6 +8,8 @@ import { RATIOS, FILL_MODES, reframeDraw } from '../lib/reframe.js'
 import { pushPullFill, blurFill } from '../lib/fill.js'
 import { loadPersonSegmenter, cutoutVideoFrame } from '../lib/videoSegmentation.js'
 import { createPatchTracker, trackPatch, trackerBoxOnCanvas, inpaintTrackedPatch } from '../lib/tracking.js'
+import FrameSequenceLab from './FrameSequenceLab.jsx'
+import AudioGenerationLab from './AudioGenerationLab.jsx'
 
 const box = 'bg-white/5 border border-white/10 rounded-2xl p-4'
 const btn = 'px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-40 font-bold text-sm transition'
@@ -21,8 +23,10 @@ export default function VideoStudio({ addToGallery, sharedImage }) {
   const [status, setStatus] = useState('')
   const [err, setErr] = useState('')
   const [prompt, setPrompt] = useState('A cinematic shot, slow camera movement, dramatic lighting')
+  const [videoModel, setVideoModel] = useState(VIDEO_SPACES[0]?.id || '')
   const [voiceText, setVoiceText] = useState('')
   const [voice, setVoice] = useState('af_heart')
+  const [voiceEngine, setVoiceEngine] = useState('kokoro')
   const [voiceUrl, setVoiceUrl] = useState(null)
   const [voiceProgress, setVoiceProgress] = useState('')
   const [duration, setDuration] = useState(5)
@@ -130,7 +134,7 @@ export default function VideoStudio({ addToGallery, sharedImage }) {
   async function generate() {
     setBusy(true); setErr(''); setVideoUrl(null)
     try {
-      const blob = await generateVideoHF(prompt, setStatus)
+      const blob = await generateVideoHF(prompt, setStatus, videoModel)
       const u = URL.createObjectURL(blob); setVideoUrl(u); setFileUrl(u)
       addToGallery?.(u, prompt.slice(0, 50), 'video'); setStatus('Video ready!')
     } catch (e) { setErr(e.message || String(e)) }
@@ -141,7 +145,7 @@ export default function VideoStudio({ addToGallery, sharedImage }) {
     if (!voiceText.trim()) return
     setBusy(true); setErr(''); setVoiceProgress('Downloading Kokoro model (first use may take a few minutes)…')
     try {
-      const blob = await kokoroSpeak(voiceText, voice, p => setVoiceProgress(p?.status || 'Loading local voice model…'))
+      const blob = voiceEngine === 'kokoro' ? await kokoroSpeak(voiceText, voice, p => setVoiceProgress(p?.status || 'Loading Kokoro model…')) : await supertonicSpeak(voiceText, voice, p => setVoiceProgress(p?.status || 'Loading Supertonic model…'))
       const url = URL.createObjectURL(blob); setVoiceUrl(url); setVoiceProgress('Voiceover ready — WAV downloaded locally.')
     } catch (e) { setErr(`Kokoro voice failed: ${e.message}. Browser playback remains available in supported browsers.`) }
     setBusy(false)
@@ -211,18 +215,21 @@ export default function VideoStudio({ addToGallery, sharedImage }) {
       <label className={btn+' cursor-pointer'}>📁 Upload image / video<input type="file" accept="image/*,video/*" className="hidden" onChange={e=>onUpload(e.target.files?.[0])}/></label>
     </div>
     {err && <pre className="whitespace-pre-wrap text-sm text-red-200 bg-red-500/10 border border-red-500/30 p-3 rounded-xl">{err}</pre>}
+    <FrameSequenceLab addToGallery={addToGallery} />
     <section className={box}>
       <h3 className="font-bold mb-1">🎥 Text → Video · open-weight models, no API key</h3>
       <p className="text-xs text-amber-200/70 mb-3">Uses community Hugging Face Spaces (Wan 2.1 / LTX-Video candidates). Free queues can be busy or change; availability is not guaranteed. Large local video models require a powerful GPU.</p>
       <textarea className={input+' min-h-20'} value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Describe the video…" />
+      <label className="flex flex-wrap items-center gap-2 text-xs text-white/55 mt-2">Open model space<select className={input+' max-w-sm'} value={videoModel} onChange={e=>setVideoModel(e.target.value)}>{VIDEO_SPACES.map(m=><option key={m.id} value={m.id}>{m.label}</option>)}</select></label>
       <button className={btn+' mt-3'} disabled={busy||!prompt.trim()} onClick={generate}>{busy?'⏳ Working…':'🎬 Generate video'}</button><span className="ml-3 text-xs text-white/50">{status}</span>
     </section>
     <section className={box}>
       <h3 className="font-bold mb-2">🎙️ Voiceover · Kokoro 82M (open model, browser-local)</h3>
       <textarea className={input+' min-h-16'} value={voiceText} onChange={e=>setVoiceText(e.target.value)} placeholder="Write narration…" />
-      <div className="flex flex-wrap gap-2 mt-2"><select className={input+' max-w-xs'} value={voice} onChange={e=>setVoice(e.target.value)}>{KOKORO_VOICES.map(v=><option key={v.id} value={v.id}>{v.label}</option>)}</select><button className={btn} disabled={busy||!voiceText.trim()} onClick={makeVoice}>Generate WAV</button>{voiceUrl&&<a className={btn} href={voiceUrl} download="voiceover.wav">⬇ Download voice</a>}</div>
+      <div className="flex flex-wrap gap-2 mt-2"><select className={input+' max-w-xs'} value={voiceEngine} onChange={e=>{setVoiceEngine(e.target.value);setVoice(e.target.value==='kokoro'?'af_heart':'F1')}}><option value="kokoro">Kokoro 82M · many voices</option><option value="supertonic">Supertonic TTS · alternative</option></select><select className={input+' max-w-xs'} value={voice} onChange={e=>setVoice(e.target.value)}>{voiceEngine==='kokoro'?KOKORO_VOICES.map(v=><option key={v.id} value={v.id}>{v.label}</option>):<option value="F1">Supertonic voice F1</option>}</select><button className={btn} disabled={busy||!voiceText.trim()} onClick={makeVoice}>Generate WAV</button>{voiceUrl&&<a className={btn} href={voiceUrl} download="voiceover.wav">⬇ Download voice</a>}</div>
       <p className="text-xs text-white/45 mt-2">First use downloads a sizeable model; generated WAV can be mixed into your WebM export. Sinhala voice support is not included by Kokoro.</p>{voiceProgress&&<p className="text-xs text-violet-200 mt-2">{voiceProgress}</p>}
     </section>
+    <AudioGenerationLab onReady={setVoiceUrl} />
     <div className="grid lg:grid-cols-[1fr_300px] gap-4">
       <section className={box}>
         <div className="flex flex-wrap gap-2 mb-3">{video&&<><button className={btn} onClick={play}>▶ Play</button><button className={btn} onClick={pause}>⏸ Pause</button><span className="text-xs text-white/50 self-center">{formatTime(video.currentTime)} / {formatTime(video.duration)}</span></>}{recording?<button className="px-4 py-2 rounded-xl bg-red-600 font-bold text-sm" onClick={stopRecord}>⏹ Stop · {seconds}s</button>:<button className={btn} disabled={!sourceRef.current} onClick={startRecord}>🔴 Export WebM</button>}<button className={btn} onClick={downloadCanvas}>⬇ Frame PNG</button></div>

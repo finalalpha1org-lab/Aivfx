@@ -21,9 +21,11 @@ export const VIDEO_SPACES = [
  * @param {(msg: string) => void} onStatus
  * @returns {Promise<Blob>} video blob
  */
-export async function generateVideoHF(prompt, onStatus) {
+export async function generateVideoHF(prompt, onStatus, selectedSpaceId = '') {
   const errors = []
-  for (const space of VIDEO_SPACES) {
+  const spaces = selectedSpaceId ? VIDEO_SPACES.filter((space) => space.id === selectedSpaceId) : VIDEO_SPACES
+  if (!spaces.length) throw new Error('Selected video model is not available.')
+  for (const space of spaces) {
     try {
       onStatus?.(`Connecting to ${space.label}…`)
       const client = await Client.connect(space.id)
@@ -52,7 +54,7 @@ export async function generateVideoHF(prompt, onStatus) {
     }
   }
   throw new Error(
-    'All free video spaces are busy right now. Try the Cinematic mode below (always works), or try again in a few minutes.\n' +
+    (selectedSpaceId ? 'The selected free video model is unavailable or failed. Choose another model or retry later.\n' : 'All free video spaces are busy right now. Try again in a few minutes.\n') +
       errors.join('\n'),
   )
 }
