@@ -75,7 +75,7 @@ export default function App() {
       {/* ── Main ── */}
       <main className="max-w-7xl mx-auto px-4 py-6">
         {tab === 'tools' && <ToolLibrary onOpen={setTab} />}
-        {tab === 'canvas' && <CanvasBoard />}
+        {tab === 'canvas' && <CanvasBoard sharedImage={sharedImage} addToGallery={addToGallery} />}
         {tab === 'create' && <ImageStudio mode="create" addToGallery={addToGallery} sendTo={sendTo} />}
         {tab === 'transform' && (
           <ImageStudio mode="transform" addToGallery={addToGallery} sendTo={sendTo} sharedImage={sharedImage} />

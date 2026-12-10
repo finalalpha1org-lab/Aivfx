@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "worker": "python -m uvicorn app:app --app-dir backend --host 127.0.0.1 --port 8000"
   },
   "dependencies": {
     "@gradio/client": "^2.9.0",

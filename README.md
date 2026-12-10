@@ -22,6 +22,10 @@ npm install
 npm run dev
 ```
 
+### Optional local video worker
+
+For local frame-by-frame video jobs, install FFmpeg and the Python worker dependencies from `backend/README.md`, then run `npm run worker` in another terminal. It performs person/background cutout (IS-Net via rembg) and a manual-box CSRT tracking + classical inpaint baseline. It is not yet a replacement for SwitchX-quality neural tracking and temporal generative fill. No cloud API or API key is used; model files download on first use. The browser-only app remains usable without the worker.
+
 ## Build
 
 ```bash
