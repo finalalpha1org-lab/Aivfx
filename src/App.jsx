@@ -5,8 +5,11 @@ import EffectsLab from './components/EffectsLab.jsx'
 import VideoStudio from './components/VideoStudio.jsx'
 import Gallery from './components/Gallery.jsx'
 import FillLab from './components/FillLab.jsx'
+import ToolLibrary from './components/ToolLibrary.jsx'
+import CanvasBoard from './components/CanvasBoard.jsx'
 
 const TABS = [
+  { id: 'tools', label: '☷ Tools', desc: 'Tool library' },
   { id: 'create', label: '🎨 Create', desc: 'Text → Image' },
   { id: 'transform', label: '🪄 Transform', desc: 'Image → Image' },
   { id: 'bgremove', label: '✂️ BG Remove', desc: 'Background remover' },
@@ -71,6 +74,8 @@ export default function App() {
 
       {/* ── Main ── */}
       <main className="max-w-7xl mx-auto px-4 py-6">
+        {tab === 'tools' && <ToolLibrary onOpen={setTab} />}
+        {tab === 'canvas' && <CanvasBoard />}
         {tab === 'create' && <ImageStudio mode="create" addToGallery={addToGallery} sendTo={sendTo} />}
         {tab === 'transform' && (
           <ImageStudio mode="transform" addToGallery={addToGallery} sendTo={sendTo} sharedImage={sharedImage} />
