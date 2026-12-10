@@ -7,6 +7,7 @@ import { applyRelight, RELIGHT_PRESETS } from '../lib/relight.js'
 import { RATIOS, FILL_MODES, reframeDraw } from '../lib/reframe.js'
 import { pushPullFill, blurFill } from '../lib/fill.js'
 import { loadPersonSegmenter, cutoutVideoFrame } from '../lib/videoSegmentation.js'
+import { createPatchTracker, trackPatch, trackerBoxOnCanvas, inpaintTrackedPatch } from '../lib/tracking.js'
 
 const box = 'bg-white/5 border border-white/10 rounded-2xl p-4'
 const btn = 'px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-40 font-bold text-sm transition'
@@ -40,6 +41,8 @@ export default function VideoStudio({ addToGallery, sharedImage }) {
   const [fillMode, setFillMode] = useState('pushpull')
   const [trackOn, setTrackOn] = useState(false)
   const [track, setTrack] = useState(null)
+  const [objectRemoval, setObjectRemoval] = useState(false)
+  const [trackSize, setTrackSize] = useState(12)
   const canvasRef = useRef(null)
   const overlayRef = useRef(null)
   const rafRef = useRef(null)
@@ -50,6 +53,8 @@ export default function VideoStudio({ addToGallery, sharedImage }) {
   const sourceRef = useRef(null)
   const segmenterRef = useRef(null)
   const processingRef = useRef(false)
+  const trackerRef = useRef(null)
+  const lastSegmentTimestampRef = useRef(-1)
 
   useEffect(() => { if (sharedImage) setFileUrl(sharedImage) }, [sharedImage])
   useEffect(() => { return () => { cancelAnimationFrame(rafRef.current); clearInterval(timerRef.current) } }, [])
@@ -72,6 +77,10 @@ export default function VideoStudio({ addToGallery, sharedImage }) {
   async function drawFrame() {
     const c = canvasRef.current, src = sourceRef.current
     if (!c || !src || processingRef.current) return
+    if (personCutout && src instanceof HTMLVideoElement && !src.paused && Math.round(src.currentTime * 1000) <= lastSegmentTimestampRef.current) {
+      rafRef.current = requestAnimationFrame(drawFrame)
+      return // retain the last segmented frame instead of flashing an unmasked source frame
+    }
     processingRef.current = true
     const w = src.videoWidth || src.naturalWidth || src.width || 640
     const h = src.videoHeight || src.naturalHeight || src.height || 360
@@ -81,7 +90,11 @@ export default function VideoStudio({ addToGallery, sharedImage }) {
     if (personCutout && src instanceof HTMLVideoElement && !src.paused) {
       try {
         if (!segmenterRef.current) segmenterRef.current = await loadPersonSegmenter(setSegmentStatus)
-        await cutoutVideoFrame(segmenterRef.current, src, c)
+        const timestamp = Math.round(src.currentTime * 1000)
+        if (timestamp > lastSegmentTimestampRef.current) {
+          await cutoutVideoFrame(segmenterRef.current, src, c)
+          lastSegmentTimestampRef.current = timestamp
+        }
         if (segmentStatus !== 'Person segmentation active · local per frame') setSegmentStatus('Person segmentation active · local per frame')
       } catch (e) {
         setPersonCutout(false)
@@ -90,8 +103,14 @@ export default function VideoStudio({ addToGallery, sharedImage }) {
       }
     }
     if (chroma) chromaKey(c, { keyColor: hexRgb(keyColor), tolerance, spill: 50, feather: 22 })
+    let activeTrack = null
+    if (trackOn && trackerRef.current && src instanceof HTMLVideoElement) {
+      if (!src.paused && !src.ended) trackerRef.current = trackPatch(src, trackerRef.current)
+      activeTrack = trackerBoxOnCanvas(trackerRef.current, c)
+      if (objectRemoval && !activeTrack.lost) inpaintTrackedPatch(c, activeTrack)
+      drawTrackOverlay(c, activeTrack)
+    }
     if (relight !== 'none') { const p = RELIGHT_PRESETS.find(x => x.id === relight); if (p) applyRelight(c, p) }
-    if (trackOn && track) drawTrackOverlay(c, track)
     processingRef.current = false
     if (src instanceof HTMLVideoElement && !src.paused && !src.ended) rafRef.current = requestAnimationFrame(drawFrame)
   }
@@ -99,7 +118,7 @@ export default function VideoStudio({ addToGallery, sharedImage }) {
 
   async function onUpload(f) {
     if (!f) return
-    setErr(''); setVideo(null); setVideoUrl(null)
+    setErr(''); setVideo(null); setVideoUrl(null); setTrack(null); trackerRef.current=null; lastSegmentTimestampRef.current=-1
     const url = URL.createObjectURL(f); setFileUrl(url)
     if (f.type.startsWith('video/')) {
       const v = await loadVideo(url); setVideo(v); sourceRef.current = v
@@ -131,7 +150,7 @@ export default function VideoStudio({ addToGallery, sharedImage }) {
   async function startRecord() {
     if (!canvasRef.current) return
     try {
-      if (video) { video.currentTime = 0; await video.play() }
+      if (video) { video.currentTime = 0; await video.play(); drawFrame() }
       const audioCtx = voiceUrl ? new AudioContext() : null
       let audioStream = null
       if (voiceUrl && audioCtx) {
@@ -178,8 +197,10 @@ export default function VideoStudio({ addToGallery, sharedImage }) {
     maskRef.current = null; setMasking(false)
   }
   function pickTrack(e) {
-    const c = canvasRef.current; if (!c) return
-    const {x,y} = coords(e,c); setTrack({x,y,w:80,h:80}); setTrackOn(true)
+    const c = canvasRef.current, src = sourceRef.current; if (!c || !(src instanceof HTMLVideoElement)) return
+    const {x,y} = coords(e,c)
+    trackerRef.current = createPatchTracker(src,x,y,c.width,c.height,trackSize/100)
+    setTrack(trackerBoxOnCanvas(trackerRef.current,c)); setTrackOn(true); setObjectRemoval(false)
   }
   function downloadCanvas() { canvasRef.current?.toBlob(b => { if (!b) return; const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='aivfx-vfx-frame.png'; a.click() }) }
   const imgOnly = fileUrl && !video
@@ -215,11 +236,11 @@ export default function VideoStudio({ addToGallery, sharedImage }) {
         <div className={box}><h3 className="font-bold text-sm mb-2">📐 Reframe</h3><select className={input+' mb-2'} value={ratio} onChange={e=>setRatio(e.target.value)}>{RATIOS.map(r=><option key={r.id} value={r.id}>{r.label}</option>)}</select><select className={input} value={mode} onChange={e=>setMode(e.target.value)}>{FILL_MODES.map(m=><option key={m.id} value={m.id}>{m.label}</option>)}</select></div>
         <div className={box}><h3 className="font-bold text-sm mb-2">💡 Relight passes</h3><select className={input} value={relight} onChange={e=>setRelight(e.target.value)}>{RELIGHT_PRESETS.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select><p className="text-[11px] text-white/45 mt-2">Color/exposure + directional light, glow and vignette passes applied per frame.</p></div>
         <div className={box}><h3 className="font-bold text-sm mb-2">🖌 Manual mask / remove object</h3><p className="text-[11px] text-white/45 mb-2">Paint a mask over the object, then apply local fill. Push-pull is texture diffusion, not semantic AI inpainting.</p><input className="w-full accent-violet-500" type="range" min="8" max="100" value={brushSize} onChange={e=>setBrushSize(+e.target.value)}/><select className={input+' mt-2'} value={fillMode} onChange={e=>setFillMode(e.target.value)}><option value="pushpull">Push-pull fill</option><option value="blur">Blur conceal</option></select><div className="flex gap-2 mt-2"><button className={btn} onClick={()=>setMasking(!masking)}>{masking?'🖌 Painting':'✏️ Mask'}</button><button className={btn} disabled={!masking} onClick={finishMask}>Apply</button><button className="px-3 py-2 rounded-xl bg-white/10 text-xs" onClick={()=>{maskRef.current=null;setMasking(false);drawFrame()}}>Reset</button></div></div>
-        <div className={box}><h3 className="font-bold text-sm mb-2">🎯 Switch X · object tracking</h3><p className="text-[11px] text-white/45 mb-2">Click an object to place a track marker. This prototype tracks a fixed region; robust arbitrary-object tracking/removal requires a dedicated segmentation/tracking model.</p><button className={btn} onClick={()=>{setTrackOn(!trackOn);if(trackOn)setTrack(null)}}>{trackOn?'Disable tracking':'🎯 Select object'}</button>{track&&<button className="ml-2 px-3 py-2 rounded-xl bg-white/10 text-xs" onClick={()=>setTrack({...track,x:track.x+5})}>Nudge →</button>}</div>
+        <div className={box}><h3 className="font-bold text-sm mb-2">🎯 SwitchX · browser object tracking</h3><p className="text-[11px] text-white/45 mb-2">Choose Select, then click the object in the paused video. A local visual-template tracker follows it during playback and WebM export. Tracking can drift when the target is occluded, blurred or changes scale.</p><label className="block text-[11px] text-white/55 mb-2">Target box size · {trackSize}% of frame<input className="w-full accent-violet-500" type="range" min="5" max="35" value={trackSize} onChange={e=>setTrackSize(+e.target.value)}/></label><button className={btn} disabled={!video} onClick={()=>{if(trackOn){setTrackOn(false);setTrack(null);trackerRef.current=null;setObjectRemoval(false)}else{setTrackOn(true);setTrack(null)}}}>{trackOn?'✕ Cancel selection':'🎯 Select object'}</button>{track&&<><label className="flex gap-2 items-center text-xs mt-3"><input type="checkbox" checked={objectRemoval} onChange={e=>setObjectRemoval(e.target.checked)}/> Remove tracked area (temporal local inpaint)</label><p className="text-[10px] text-white/40 mt-1">Fills from nearby pixels; not generative and may smear on complex backgrounds. Lost tracks are left untouched.</p><button className="mt-2 px-3 py-2 rounded-xl bg-white/10 text-xs" onClick={()=>{trackerRef.current=null;setTrack(null);setObjectRemoval(false)}}>Clear target</button></>}</div>
         <div className={box}><h3 className="font-bold text-sm mb-2">⏱ Still image export</h3><input className={input} type="number" min="1" max="30" value={duration} onChange={e=>setDuration(+e.target.value)}/><p className="text-[11px] text-white/45 mt-1">Seconds to record when source is a still image.</p></div>
       </aside>
     </div>
   </div>
 }
 function hexRgb(hex){const n=parseInt(hex.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255]}
-function drawTrackOverlay(c,t){const x=c.getContext('2d');x.save();x.strokeStyle='#00ff99';x.lineWidth=3;x.strokeRect(t.x-t.w/2,t.y-t.h/2,t.w,t.h);x.fillStyle='#00ff99';x.fillRect(t.x-4,t.y-4,8,8);x.restore()}
+function drawTrackOverlay(c,t){const x=c.getContext('2d');x.save();x.strokeStyle=t.lost?'#ff4050':'#00ff99';x.lineWidth=3;x.strokeRect(t.x,t.y,t.w,t.h);x.fillStyle=x.strokeStyle;x.font='bold 14px sans-serif';x.fillText(t.lost?'TRACK LOST':`TRACK ${Math.round(t.confidence*100)}%`,t.x,Math.max(16,t.y-6));x.restore()}

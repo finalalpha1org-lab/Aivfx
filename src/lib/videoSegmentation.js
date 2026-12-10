@@ -8,7 +8,7 @@ export async function loadPersonSegmenter(onStatus) {
     segmenterPromise = (async () => {
       onStatus?.('Loading MediaPipe runtime…')
       const vision = await import('@mediapipe/tasks-vision')
-      const files = await vision.FilesetResolver.forVisionTasks('/node_modules/@mediapipe/tasks-vision/wasm')
+      const files = await vision.FilesetResolver.forVisionTasks('/mediapipe/wasm')
       onStatus?.('Downloading open selfie-segmentation model…')
       return vision.ImageSegmenter.createFromOptions(files, {
         baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' },

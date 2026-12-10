@@ -7,9 +7,11 @@ import Gallery from './components/Gallery.jsx'
 import FillLab from './components/FillLab.jsx'
 import ToolLibrary from './components/ToolLibrary.jsx'
 import CanvasBoard from './components/CanvasBoard.jsx'
+import ImageModelLab from './components/ImageModelLab.jsx'
 
 const TABS = [
   { id: 'tools', label: '☷ Tools', desc: 'Tool library' },
+  { id: 'models', label: '🧠 Local AI', desc: 'Depth & upscale' },
   { id: 'create', label: '🎨 Create', desc: 'Text → Image' },
   { id: 'transform', label: '🪄 Transform', desc: 'Image → Image' },
   { id: 'bgremove', label: '✂️ BG Remove', desc: 'Background remover' },
@@ -76,6 +78,7 @@ export default function App() {
       <main className="max-w-7xl mx-auto px-4 py-6">
         {tab === 'tools' && <ToolLibrary onOpen={setTab} />}
         {tab === 'canvas' && <CanvasBoard sharedImage={sharedImage} addToGallery={addToGallery} />}
+        {tab === 'models' && <ImageModelLab sharedImage={sharedImage} addToGallery={addToGallery} />}
         {tab === 'create' && <ImageStudio mode="create" addToGallery={addToGallery} sendTo={sendTo} />}
         {tab === 'transform' && (
           <ImageStudio mode="transform" addToGallery={addToGallery} sendTo={sendTo} sharedImage={sharedImage} />
