@@ -4,4 +4,3 @@ dist/
 *.log
 __pycache__/
 .venv/
-backend/work/

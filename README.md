@@ -1,33 +1,24 @@
-# AI VFX Studio
+# AI VFX Studio — Web-only
 
-Free/open-source browser-based VFX tools. No user API keys. Some optional hosted community spaces or first-run model downloads need an internet connection; compute and availability for hosted demos are not guaranteed.
+Browser app: no backend server, Python worker, API key, or paid API is required to open the editor. It uses browser APIs, WebAssembly/WebGPU-capable libraries, and local model downloads. Internet is still needed for some models and optional community generation demos. Processing speed and support depend on device/browser.
 
-## Features
+## What runs in the browser
 
-- Text-to-image and image-to-image via Pollinations.ai (remote service; availability, terms and model routing can change).
-- Background removal on images via `@imgly/background-removal` in-browser.
-- Canvas effects, relight passes, chroma key, reframe and WebM recording.
-- Voiceover via Kokoro 82M using Transformers.js. First run downloads model files; availability depends on browser memory and model hosting. Kokoro does not provide Sinhala voices.
-- Text-to-video tries community Hugging Face Spaces for Wan/LTX. These are shared, changeable demo endpoints: generation may be unavailable, queued, or fail; this is not guaranteed free unlimited GPU access.
-- Manual brush masks with local push-pull diffusion, blur concealment and pixelation. Push-pull is not semantic AI inpainting.
+- Image background removal via `@imgly/background-removal`.
+- Video person segmentation via MediaPipe Tasks (downloaded model; person-focused, not arbitrary-object roto).
+- Canvas VFX, chroma key, reframe, relight passes, and WebM recording.
+- Image workflow execution in Canvas: background removal, VFX, relight, reframe.
+- Voiceover with Kokoro via Transformers.js (first-use model download; no Sinhala voice).
+- Text-to-video attempts community Hugging Face Spaces; shared queue/endpoints can fail or change and are not guaranteed unlimited free compute.
 
-## Important limitations
+## Limitations
 
-This browser prototype does not yet provide robust automatic video segmentation or Switch X-style arbitrary object tracking/removal across frames. Chroma key works for solid-color screen footage; manual mask/fill currently applies to a still frame. Reframe and relight passes apply during canvas playback/export. These are not substitutes for a full desktop compositor or GPU video-AI pipeline.
+SwitchX-quality arbitrary-object video tracking and temporal generative removal, true HDR mastering, depth-based 3D relight and AI super-resolution are not finished. The browser-only path is constrained by browser memory, WebGPU/WASM support, battery, thermal limits, and model download size. The existing local push-pull fill is not semantic AI inpainting. No browser deployment can guarantee a consistent frame rate or professional result across phones and computers without testing the target devices and clips.
 
-## Run locally
+## Run and build
 
 ```bash
 npm install
 npm run dev
-```
-
-### Optional local video worker
-
-For local frame-by-frame video jobs, install FFmpeg and the Python worker dependencies from `backend/README.md`, then run `npm run worker` in another terminal. It performs person/background cutout (IS-Net via rembg) and a manual-box CSRT tracking + classical inpaint baseline. It is not yet a replacement for SwitchX-quality neural tracking and temporal generative fill. No cloud API or API key is used; model files download on first use. The browser-only app remains usable without the worker.
-
-## Build
-
-```bash
 npm run build
 ```
