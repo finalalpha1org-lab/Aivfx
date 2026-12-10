@@ -220,7 +220,7 @@ export default function VideoStudio({ addToGallery, sharedImage }) {
     <MattePassImport addToGallery={addToGallery} />
     <section className={box}>
       <h3 className="font-bold mb-1">🎥 Text → Video · open-weight models, no API key</h3>
-      <p className="text-xs text-amber-200/70 mb-3">Uses community Hugging Face Spaces (Wan 2.1 / LTX-Video candidates). Free queues can be busy or change; availability is not guaranteed. Large local video models require a powerful GPU.</p>
+      <p className="text-xs text-amber-200/70 mb-3">Uses third-party Hugging Face Spaces, not models hosted by AIVFX. They may be private (401/403), sleeping, or changed; no hosted free service is guaranteed. AIVFX now discovers each public Space’s current Gradio API instead of assuming a fixed endpoint. No token or payment is requested.</p>
       <textarea className={input+' min-h-20'} value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Describe the video…" />
       <label className="flex flex-wrap items-center gap-2 text-xs text-white/55 mt-2">Open model space<select className={input+' max-w-sm'} value={videoModel} onChange={e=>setVideoModel(e.target.value)}>{VIDEO_SPACES.map(m=><option key={m.id} value={m.id}>{m.label}</option>)}</select></label>
       <button className={btn+' mt-3'} disabled={busy||!prompt.trim()} onClick={generate}>{busy?'⏳ Working…':'🎬 Generate video'}</button><span className="ml-3 text-xs text-white/50">{status}</span>
