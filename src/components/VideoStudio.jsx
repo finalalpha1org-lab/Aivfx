@@ -10,6 +10,7 @@ import { loadPersonSegmenter, cutoutVideoFrame } from '../lib/videoSegmentation.
 import { createPatchTracker, trackPatch, trackerBoxOnCanvas, inpaintTrackedPatch } from '../lib/tracking.js'
 import FrameSequenceLab from './FrameSequenceLab.jsx'
 import AudioGenerationLab from './AudioGenerationLab.jsx'
+import MattePassImport from './MattePassImport.jsx'
 
 const box = 'bg-white/5 border border-white/10 rounded-2xl p-4'
 const btn = 'px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-40 font-bold text-sm transition'
@@ -216,6 +217,7 @@ export default function VideoStudio({ addToGallery, sharedImage }) {
     </div>
     {err && <pre className="whitespace-pre-wrap text-sm text-red-200 bg-red-500/10 border border-red-500/30 p-3 rounded-xl">{err}</pre>}
     <FrameSequenceLab addToGallery={addToGallery} />
+    <MattePassImport addToGallery={addToGallery} />
     <section className={box}>
       <h3 className="font-bold mb-1">🎥 Text → Video · open-weight models, no API key</h3>
       <p className="text-xs text-amber-200/70 mb-3">Uses community Hugging Face Spaces (Wan 2.1 / LTX-Video candidates). Free queues can be busy or change; availability is not guaranteed. Large local video models require a powerful GPU.</p>
