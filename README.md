@@ -6,6 +6,7 @@ Browser app: no backend server, Python worker, API key, or paid API is required 
 
 - Image background removal via `@imgly/background-removal`.
 - Video person segmentation via MediaPipe Tasks (downloaded model; person-focused) and browser-local template tracking with approximate temporal patch inpainting for a clicked video object.
+- External matte import/compositing: bring in a separately generated grayscale alpha video and composite it over a background in the browser (interop only; no CorridorKey code/weights included). Its upstream project requires CUDA/PyTorch/FFmpeg and multi-GB weights; its custom license adds restrictions beyond a standard permissive open-source license. Review upstream terms before redistribution/integration.
 - Canvas VFX, chroma key, reframe, relight passes, depth-based 2.5D relighting, and WebM recording.
 - Optional local Depth Anything V2 estimation and Swin2SR x2 image super-resolution in the Local AI tab.
 - Image workflow execution in Canvas: background removal, VFX, relight, reframe.
