@@ -4,13 +4,15 @@ import BgRemover from './components/BgRemover.jsx'
 import EffectsLab from './components/EffectsLab.jsx'
 import VideoStudio from './components/VideoStudio.jsx'
 import Gallery from './components/Gallery.jsx'
+import FillLab from './components/FillLab.jsx'
 
 const TABS = [
   { id: 'create', label: '🎨 Create', desc: 'Text → Image' },
   { id: 'transform', label: '🪄 Transform', desc: 'Image → Image' },
   { id: 'bgremove', label: '✂️ BG Remove', desc: 'Background remover' },
   { id: 'effects', label: '✨ VFX Effects', desc: '18 effects' },
-  { id: 'video', label: '🎬 Video Studio', desc: 'Animate & export' },
+  { id: 'video', label: '🎬 Video Studio', desc: 'Video tools' },
+  { id: 'fill', label: '🪄 Generative Fill', desc: 'Mask & fill' },
   { id: 'gallery', label: '🖼️ Gallery', desc: 'Your creations' },
 ]
 
@@ -76,6 +78,7 @@ export default function App() {
         {tab === 'bgremove' && <BgRemover addToGallery={addToGallery} sendTo={sendTo} sharedImage={sharedImage} />}
         {tab === 'effects' && <EffectsLab addToGallery={addToGallery} sendTo={sendTo} sharedImage={sharedImage} />}
         {tab === 'video' && <VideoStudio addToGallery={addToGallery} sharedImage={sharedImage} />}
+        {tab === 'fill' && <FillLab sharedImage={sharedImage} addToGallery={addToGallery} sendTo={sendTo} />}
         {tab === 'gallery' && <Gallery gallery={gallery} setGallery={setGallery} sendTo={sendTo} />}
       </main>
 

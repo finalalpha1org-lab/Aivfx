@@ -1,30 +1,25 @@
-# ✨ AI VFX — Free & Open-Source AI Studio
+# AI VFX Studio
 
-A complete AI VFX web app built **100% with free, open-source AI tools** — no API keys, no subscriptions, no cost.
+Free/open-source browser-based VFX tools. No user API keys. Some optional hosted community spaces or first-run model downloads need an internet connection; compute and availability for hosted demos are not guaranteed.
 
 ## Features
 
-| Tool | What it does | Powered by |
-|------|--------------|------------|
-| 🎨 **Create** | Text → Image generation | Pollinations.ai (FLUX open model) |
-| 🪄 **Transform** | Image → Image editing / style transfer | Pollinations.ai (Kontext) |
-| ✂️ **BG Remove** | Background removal, transparent PNG | @imgly/background-removal (local) |
-| ✨ **VFX Effects** | 18 effects — glitch, neon, VHS, hologram, fire, lightning, thermal, sketch… | Canvas VFX engine (custom) |
-| 🎬 **Video Studio** | Animate images & record WebM video | Canvas + MediaRecorder |
-| 🖼️ **Gallery** | All your creations in one place | In-browser |
+- Text-to-image and image-to-image via Pollinations.ai (remote service; availability, terms and model routing can change).
+- Background removal on images via `@imgly/background-removal` in-browser.
+- Canvas effects, relight passes, chroma key, reframe and WebM recording.
+- Voiceover via Kokoro 82M using Transformers.js. First run downloads model files; availability depends on browser memory and model hosting. Kokoro does not provide Sinhala voices.
+- Text-to-video tries community Hugging Face Spaces for Wan/LTX. These are shared, changeable demo endpoints: generation may be unavailable, queued, or fail; this is not guaranteed free unlimited GPU access.
+- Manual brush masks with local push-pull diffusion, blur concealment and pixelation. Push-pull is not semantic AI inpainting.
 
-## Free & Open-Source Stack
+## Important limitations
 
-- **Image AI:** [Pollinations.ai](https://pollinations.ai) — FLUX (open weights), free, no key required
-- **Background removal:** [@imgly/background-removal](https://github.com/imgly/background-removal-js) — MIT, runs locally
-- **Effects engine:** custom Canvas 2D code — MIT
-- **Frontend:** React + Vite + Tailwind CSS
+This browser prototype does not yet provide robust automatic video segmentation or Switch X-style arbitrary object tracking/removal across frames. Chroma key works for solid-color screen footage; manual mask/fill currently applies to a still frame. Reframe and relight passes apply during canvas playback/export. These are not substitutes for a full desktop compositor or GPU video-AI pipeline.
 
 ## Run locally
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
+npm run dev
 ```
 
 ## Build
@@ -32,7 +27,3 @@ npm run dev      # http://localhost:5173
 ```bash
 npm run build
 ```
-
-## License
-
-MIT — free for personal & commercial use.
